@@ -33,6 +33,11 @@ export function validateSources(value: unknown): Source[] {
 }
 export function parseSources(text: string): Source[] { if (text.length > 2_500_000) throw new Error('Corpus exceeds the 2.5 MB text limit.'); return validateSources(JSON.parse(text)); }
 export function tokens(text: string): string[] { return text.toLocaleLowerCase('en').match(/[\p{L}\p{N}]+/gu) ?? []; }
+export function containsTokenSequence(text: string, sequence: string): boolean {
+  const haystack = tokens(text); const needle = tokens(sequence);
+  if (!needle.length || needle.length > haystack.length) return false;
+  return haystack.some((_, start) => needle.every((token, offset) => haystack[start + offset] === token));
+}
 export function shingles(text: string, size = 5): Set<string> { const words = tokens(text); const set = new Set<string>(); for (let i = 0; i <= words.length - size; i++) set.add(words.slice(i, i + size).join(' ')); return set; }
 export function overlap(left: string, right: string): { score: number; evidence: string } {
   const { score, evidence } = overlapShingles(shingles(left), shingles(right));

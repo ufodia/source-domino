@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { analyzeSources, demoSources, extractUrls, normalizeUrl, overlap, parseSources, validateSources } from './core';
+import { analyzeSources, containsTokenSequence, demoSources, extractUrls, normalizeUrl, overlap, parseSources, validateSources } from './core';
 
 describe('corpus validation', () => {
   it('normalizes tracking-only URL variants without dropping content query parameters', () => {
@@ -25,6 +25,27 @@ describe('corpus validation', () => {
   });
 });
 describe('relationship evidence', () => {
+  it('matches exact normalized witness sequences in titles without substring matches', () => {
+    expect(containsTokenSequence('A REPORT: Careful Investigation found it!', 'careful investigation found')).toBe(true);
+    expect(containsTokenSequence('A REPORT: Careful investigations found it!', 'careful investigation found')).toBe(false);
+    expect(containsTokenSequence('A report with Xcareful investigation found', 'careful investigation found')).toBe(false);
+    expect(containsTokenSequence('A short title', 'long shared evidence passage')).toBe(false);
+  });
+  it('keeps titles out of overlap edges and coverage while retaining content evidence', () => {
+    const passage = 'The careful investigation found that every quoted source deserved a second independent';
+    const left = Array.from({length: 150}, (_, i) => `alpha${i} uniqueleft${i} uncommonleft${i}`).join(' ');
+    const right = Array.from({length: 150}, (_, i) => `beta${i} uniqueright${i} uncommonright${i}`).join(' ');
+    const withoutTitleMatch = analyzeSources([
+      {...demoSources[0], title: 'An unrelated headline', content: `${left} ${passage}`},
+      {...demoSources[1], title: 'Another unrelated headline', content: `${right} ${passage}`},
+    ]).edges.find(item => item.kind === 'overlap')!;
+    const withTitleMatch = analyzeSources([
+      {...demoSources[0], title: `Report: ${passage}`, content: `${left} ${passage}`},
+      {...demoSources[1], title: 'Another unrelated headline', content: `${right} ${passage}`},
+    ]).edges.find(item => item.kind === 'overlap')!;
+    expect(withTitleMatch).toEqual(withoutTitleMatch);
+    expect(withTitleMatch).toMatchObject({basis: 'passage', evidence: passage.toLowerCase()});
+  });
   it('distinguishes declared citations from shared wording', () => {
     const report = analyzeSources(demoSources);
     expect(report.edges.filter(e => e.kind === 'citation')).toHaveLength(4);

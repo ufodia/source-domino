@@ -12,7 +12,7 @@ test('long documents show a short shared passage with its evidence',async({page}
   const passage='The careful investigation found that every quoted source deserved a second independent';
   const left=Array.from({length:150},(_,i)=>`alpha${i} uniqueleft${i} uncommonleft${i}`).join(' ');
   const right=Array.from({length:150},(_,i)=>`beta${i} uniqueright${i} uncommonright${i}`).join(' ');
-  const sources=[{id:'a',title:'First article',url:'https://first.example/',content:`${left} ${passage}`},{id:'b',title:'Second article',url:'https://second.example/',content:`${right} ${passage}`}];
+  const sources=[{id:'a',title:`Headline: ${passage}`,url:'https://first.example/',content:`${left} ${passage}`},{id:'b',title:'Second article',url:'https://second.example/',content:`${right} ${passage}`}];
   await page.goto('/');await page.locator('#import-open').click();
   await page.locator('#import-text').fill(JSON.stringify({sources}));await page.locator('#import-apply').click();
   await expect(page.locator('#family-count')).toHaveText('1');
@@ -20,8 +20,17 @@ test('long documents show a short shared passage with its evidence',async({page}
   await expect(page.locator('#inspector-content')).toContainText(passage.toLowerCase());
   await expect(page.locator('#inspector-content')).toContainText('Unique five-word phrase coverage:');
   await expect(page.locator('#inspector-content')).toContainText('This link is triggered by a shared 12-word passage');
+  await expect(page.locator('#inspector-content')).toContainText(`The exact shared evidence also appears in the supplied title for: “Headline: ${passage}”`);
   const exported=await getDownload(page,page.locator('#export'));
   expect(JSON.parse(exported.content).edges[0]).toMatchObject({basis:'passage',evidence:passage.toLowerCase()});
+});
+
+test('title context is explicit when the shared witness occurs in neither title',async({page})=>{
+  const passage='The careful investigation found that every quoted source deserved a second independent';
+  const sources=[{id:'a',title:'First headline',url:'https://first.example/',content:passage},{id:'b',title:'Second headline',url:'https://second.example/',content:passage}];
+  await page.goto('/');await page.locator('#import-open').click();
+  await page.locator('#import-text').fill(JSON.stringify({sources}));await page.locator('#import-apply').click();
+  await expect(page.locator('#inspector-content')).toContainText('The exact shared evidence was not found in either supplied title.');
 });
 
 test('local workbench: analysis, evidence, export and responsive layout',async({page},testInfo)=>{

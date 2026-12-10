@@ -1,5 +1,5 @@
 import './style.css';
-import { analyzeSources, demoSources, parseSources, validateSources, type Report, type Source } from './core';
+import { analyzeSources, containsTokenSequence, demoSources, parseSources, validateSources, type Report, type Source } from './core';
 
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
 <header><a class="brand" href="./" aria-label="SourceDomino home"><span class="brand-mark" aria-hidden="true">▰</span>Source<span>Domino</span></a><nav aria-label="Project"><span class="local-badge"><i></i> Local evidence, no uploads</span><a href="https://github.com/ufodia/source-domino" target="_blank" rel="noreferrer">GitHub ↗</a><a class="support" href="https://buymeacoffee.com/ufodia" target="_blank" rel="noreferrer">Support the project ↗</a></nav></header>
@@ -70,8 +70,13 @@ function renderInspector() {
       const fromPercent = fromTotal ? Math.round(shared / fromTotal * 100) : 0; const toPercent = toTotal ? Math.round(shared / toTotal * 100) : 0;
       coverage.textContent = `Unique five-word phrase coverage: ${shared}/${fromTotal} (${fromPercent}%) of “${from.title}”; ${shared}/${toTotal} (${toPercent}%) of “${to.title}”.`;
       const caveat = document.createElement('p'); caveat.className = 'explanation';
-      caveat.textContent = `${edge.basis === 'passage' ? 'This link is triggered by a shared 12-word passage, independently of the threshold. ' : ''}Coverage counts distinct normalized five-word phrases in supplied text, not raw words or a likelihood of copying. Source titles are not analyzed.`;
-      box.append(coverage, caveat);
+      caveat.textContent = `${edge.basis === 'passage' ? 'This link is triggered by a shared 12-word passage, independently of the threshold. ' : ''}Coverage counts distinct normalized five-word phrases in supplied text, not raw words or a likelihood of copying. Titles do not affect overlap links or coverage.`;
+      const titleMatches = [from, to].filter(item => containsTokenSequence(item.title, edge.evidence));
+      const titleContext = document.createElement('p'); titleContext.className = 'explanation';
+      titleContext.textContent = titleMatches.length
+        ? `The exact shared evidence also appears in the supplied title for: ${titleMatches.map(item => `“${item.title}”`).join('; ')}. This checks title text only; it does not establish where the evidence appears in the full source.`
+        : 'The exact shared evidence was not found in either supplied title. Title text does not affect this content-based link or its coverage.';
+      box.append(coverage, caveat, titleContext);
     }
     panel.append(box);
   });
